@@ -369,6 +369,7 @@ def print_pdf(html_path, out_pdf):
         browser = launch_browser(pw)
         page = browser.new_page(viewport={"width": 1400, "height": 990})
         page.goto(pathlib.Path(html_path).as_uri(), wait_until="load")
+        page.emulate_media(media="print")   # 体检按打印样式量，和最终 PDF 一致
         page.wait_for_timeout(400)
         try:
             page.wait_for_function("document.fonts.status === 'loaded'", timeout=15000)

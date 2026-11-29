@@ -113,8 +113,8 @@ MATH_CSS = """
 .math { font-size: 0.95em; }                    /* 行内公式略小于正文 */
 ul.pts .math, .tr-p .math, .bl .math { font-size: 0.93em; }  /* 列表/段落里再收一点，防横向溢出 */
 .math-block {
-  font-size: 0.88em;               /* 独立公式略小于正文，避免超出栏宽 */
-  margin: 0.75rem 0 0.7rem;
+  font-size: 0.86em;               /* 独立公式略小于正文，避免超出栏宽 */
+  margin: 0.55rem 0 0.5rem;
   padding: 0.1rem 0;
   overflow-x: auto; overflow-y: hidden;
   text-align: center;
@@ -128,6 +128,11 @@ ul.pts .math, .tr-p .math, .bl .math { font-size: 0.93em; }  /* 列表/段落里
 .katex .text, .katex .cjk_fallback, .katex .cjk,
 .katex .mord.mtight { font-family: KaTeX_Main, "PingFang SC", "Hiragino Sans GB", serif; }
 .katex-display > .katex { white-space: nowrap; }
+@media print {
+  /* 打印/PDF 里再收一点，避免公式把右栏顶出 A4 页高 */
+  .math-block { font-size: 0.82em; margin: 0.35rem 0 0.3rem; }
+  ul.pts .math, .tr-p .math, .bl .math { font-size: 0.88em; }
+}
 """
 
 RENDER_JS = """
