@@ -1,0 +1,42 @@
+{
+  "_comment": "术语表样例：id 稳定、zh/en/def 一句话、aliases 覆盖正文里可能出现的写法。",
+  "terms": [
+    {
+      "id": "no-arbitrage",
+      "zh": "无套利",
+      "en": "no arbitrage",
+      "def": "市场不存在零投入、无风险、保证不亏的交易机会；相对定价由此推出。",
+      "aliases": [
+        "无套利",
+        "无套利条件"
+      ]
+    },
+    {
+      "id": "loop",
+      "zh": "一价定律",
+      "en": "law of one price",
+      "def": "未来现金流完全相同的两个证券，今天价格必须相同；是无套利的特例。",
+      "aliases": [
+        "一价定律"
+      ]
+    },
+    {
+      "id": "repo",
+      "zh": "回购协议（Repo）",
+      "en": "repurchase agreement",
+      "def": "以证券作抵押的短期融资：今天卖出、约定日按约定价买回。",
+      "aliases": [
+        "回购协议（Repo）"
+      ]
+    },
+    {
+      "id": "swap",
+      "zh": "互换",
+      "en": "swap",
+      "def": "双方约定交换一系列现金流的场外合约，最典型是利率互换。",
+      "aliases": [
+        "互换"
+      ]
+    }
+  ]
+}

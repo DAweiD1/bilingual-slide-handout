@@ -4,5 +4,7 @@
  "doc_tag": "中英对照精读讲义",
  "slides_dir": "slides",
  "content": "content.json",
- "out_pdf": "out/sample.pdf"
+ "out_pdf": "out/sample.pdf",
+ "out_html": "out/sample.html",
+ "glossary": "glossary.json"
 }

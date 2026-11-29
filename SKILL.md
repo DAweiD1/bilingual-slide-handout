@@ -2,8 +2,9 @@
 name: bilingual-slide-handout
 description: >
   把英文课程课件（PPT 导出的 PDF）做成「英文原版截图 + 中文翻译 + 中文讲解」的逐页对照讲义。
+  默认出 A4 横向 PDF；同一份内容还能构建成单文件交互 HTML（目录、搜索、自测模式、术语速查、原图放大）。
   当用户给出英文课件/PPT/PDF，要求中英对照、逐页翻译、精读讲义、双语笔记、复习资料，
-  或说「按这个样式把第 X 章也做了」「照上次那样做一份」时使用。
+  或说「按这个样式把第 X 章也做了」「照上次那样做一份」「做成网页版 / HTML 版」时使用。
 allowed-tools:
   - Read
   - Write
@@ -20,8 +21,14 @@ metadata:
 
 # 双语课件讲义（bilingual slide handout）
 
-输入一份英文课件 PDF（每页一张幻灯片），输出一份 **A4 横向、与原课件严格逐页对应**的讲义：
-左栏英文原版截图，右栏「翻译」+「讲解」。
+输入一份英文课件 PDF（每页一张幻灯片），输出与原课件 **严格逐页对应**的讲义，两种形态共用一份内容：
+
+| 产物 | 脚本 | 用途 |
+|---|---|---|
+| A4 横向 PDF | `build_handout.py` | 打印、交作业式阅读；左栏原文截图、右栏「翻译」+「讲解」 |
+| **单文件 HTML** | `build_web.py` | 屏幕/手机阅读：目录联动、全文搜索、对照/沉浸/自测三种模式、术语速查、原图放大、阅读进度 |
+
+HTML 版不改变「第 n 页 = 原课件第 n 页」和左右对应关系，只改变读法。
 
 ## 一、硬规则（违反就要返工）
 
@@ -88,14 +95,38 @@ python3 ~/.claude/skills/bilingual-slide-handout/scripts/build_handout.py --conf
 
 产物：`out/xxx.pdf`、`qa/page-XX.png`（逐页位图）、`qa/report.json`。
 
+### 4b. 构建 HTML 版（要屏幕阅读 / 手机看时）
+
+```bash
+python3 ~/.claude/skills/bilingual-slide-handout/scripts/build_web.py --config course.json
+```
+
+- course.json 里补 `out_html`（HTML 输出路径）和可选 `glossary`（术语表，见 `references/web-spec.md`）。
+- 产物是**单文件** HTML（图片 WebP 无损内嵌，约 1–2 MB），双击即开、离线可用。
+- 术语表建议 15–35 条：`{id, zh, en, def, aliases}`；写不出也可以留空。
+
+浏览器自检（截图 + 交互断言）：
+
+```bash
+python3 ~/.claude/skills/bilingual-slide-handout/scripts/qa_web.py \
+    --html out/xxx.html --out qa-web --expect-pages 20 --expect-glossary 33 --expect-sections 6
+```
+
+退出码 1 = 有失败项（破图、横向溢出、搜索无结果、模式失效、灯箱打不开等），截图在 `qa-web/`。
+
 ### 5. 人工复核
 
-按 `references/qa-checklist.md` 逐页看 `qa/page-XX.png`，抽查颜色、表格、公式表、页码。
+- PDF：按 `references/qa-checklist.md` 逐页看 `qa/page-XX.png`，抽查颜色、表格、公式表、页码。
+- HTML：看 `qa-web/` 截图（桌面 / 深色 / 自测 / 灯箱 / 手机），重点看字号、行宽、表格横滚、术语下划线是否自然。
 
 ### 6. 交付
 
-成品放到课程目录下的 `中英对照讲义/`，命名 `课程号_章号_章名_中英对照精读讲义.pdf`；
-构建目录保留，下一章复制后改 `course/chapter/source_pdf/content/out_pdf` 即可。
+成品放到课程目录下的 `中英对照讲义/`：
+- PDF 命名 `课程号_章号_章名_中英对照精读讲义.pdf`
+- HTML 命名 `课程号_章号_中英对照精读讲义.html`（与 PDF 同名可省章名）
+
+构建目录保留（`course.json` / `content.json` / `glossary.json` / `slides/`），
+下一章复制后改 `course/chapter/source_pdf/content/out_pdf/out_html` 即可。
 
 ## 三、常见坑
 
@@ -108,6 +139,10 @@ python3 ~/.claude/skills/bilingual-slide-handout/scripts/build_handout.py --conf
 | 颜色对不上原文 | 目测猜色 | 用 `extract_colors.py` 从原 PDF 读数，并抽查 |
 | 图片不显示 | 外链图片 | 脚本用 data URI 内嵌；报错先查文件是否存在 |
 | 页码重复 | 模板改动 | 只保留页脚 `.pf-r`，其余位置不要写页码 |
+| HTML 术语一条都没链接 | glossary.json 的 `aliases` 与正文粗体写法不一致 | 看构建输出的「未命中术语」告警，把正文里的实际写法加进 `aliases` |
+| 手机上看公式表被截断 | 表格宽于屏幕 | 正常，`tbl-wrap` 可横滚并有「左右滑动」提示；不要压成换行 |
+| 改了 CSS/JS 但 HTML 没变 | 只改了 `scripts/web/` 源文件 | 重新跑 `build_web.py`（它会重新内联样式与脚本） |
+| HTML 打不开 / 图片空白 | 用了外链图片或被邮件客户端拦截 | 产物是单文件自包含；直接在本机双击打开，不要用预览类工具 |
 
 ## 四、参考文件
 
@@ -115,10 +150,15 @@ python3 ~/.claude/skills/bilingual-slide-handout/scripts/build_handout.py --conf
 - `references/content-schema.md` — `course.json` 与 `content.json` 字段、块类型
 - `references/writing-guide.md` — 翻译忠实度、颜色规则、表格与公式表、讲解写法、数字核对
 - `references/qa-checklist.md` — 交付检查清单 + 故障排查
-- `examples/` — 可直接改用的 course/content 样例（第 1 章 4 页）
+- `references/web-spec.md` — **HTML 版规格**：结构、交互、course.json 扩展字段、glossary.json、定制点
+- `examples/` — 可直接改用的 course/content/glossary 样例（第 1 章 4 页）
 - `scripts/render_slides.py`、`scripts/extract_colors.py`、`scripts/build_handout.py`
+- `scripts/build_web.py`、`scripts/qa_web.py` — HTML 构建与浏览器自检
 
 ## 五、参考成品
 
-`FINA 5XXX Fixed Income Analysis/中英对照讲义/FINA5XXX_Ch01_固定收益市场导论_中英对照精读讲义.pdf`
-（20 页，第 n 页 = 原课件第 n 页）。新任务先看这份成品确认版式与文风。
+`FINA 5XXX Fixed Income Analysis/中英对照讲义/` 下同名两份：
+- `FINA5XXX_Ch01_固定收益市场导论_中英对照精读讲义.pdf`（20 页，第 n 页 = 原课件第 n 页）
+- `FINA5XXX_Ch01_中英对照精读讲义.html`（交互版；33 条术语、6 个分节、三种阅读模式）
+
+新任务先看这两份成品确认版式、文风与交互形态。

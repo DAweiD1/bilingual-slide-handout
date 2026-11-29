@@ -11,6 +11,8 @@
   "slides_dir": "slides",
   "content": "content.json",
   "out_pdf": "out/FINA5XXX_Ch01_中英对照精读讲义.pdf",
+  "out_html": "out/FINA5XXX_Ch01_中英对照精读讲义.html",
+  "glossary": "glossary.json",
   "work_dir": "work",
   "qa_dir": "qa",
   "labels": {"translation": "翻译", "explanation": "讲解"},
@@ -28,6 +30,8 @@
 - `source_pdf` 建议写：脚本会校验「内容页数 = 原课件页数」，不符直接报错（一页对一页是硬规则）。
 - `page / columns / figure / fonts / labels` 可省略，缺省即上面这份（见 `references/layout-spec.md`）。
 - `partial`（可选，布尔）+ 每页写 `slide`：仅用于局部试排（非连续页号），正式产物不要用。
+- `out_html`（HTML 版必填）+ `glossary`（可选）：`build_web.py` 用；另有可选 `title` / `course_zh` /
+  `doc_id`，字段说明见 `references/web-spec.md`。两种产物共用这一份配置与 `content.json`。
 - 章节名用全角空格：`第 1 章　固定收益市场导论`。
 
 ## 2. content.json（逐页内容）
@@ -103,5 +107,8 @@
 
 ### 校验
 
-脚本检查：页号连续、`translation`/`explanation` 非空、页数与原 PDF 一致、无溢出、
-每页有图、页脚页码正确、无 `PPT`/`文档第` 字样、每页文字 > 300 字符。
+PDF（`build_handout.py`）检查：页号连续、`translation`/`explanation` 非空、页数与原 PDF 一致、
+无溢出、每页有图、页脚页码正确、无 `PPT`/`文档第` 字样、每页文字 > 300 字符。
+
+HTML（`build_web.py`）检查：页号连续、页数与原 PDF 一致、每页有图、translation 非空；
+并统计术语链接数、列出「术语表里没在正文命中的词」（多为只出现在页标题里的词，不影响成品）。
