@@ -40,7 +40,8 @@ and ask the agent to turn an English slide deck into a bilingual, page-by-page h
 ## 安装
 
 ```bash
-git clone <this-repo> ~/.claude/skills/bilingual-slide-handout
+git clone https://github.com/DAweiD1/bilingual-slide-handout.git \
+    ~/.claude/skills/bilingual-slide-handout
 ```
 
 依赖：
