@@ -1,0 +1,8 @@
+{
+ "course": "FINA 5XXX",
+ "chapter": "第 1 章　固定收益市场导论",
+ "doc_tag": "中英对照精读讲义",
+ "slides_dir": "slides",
+ "content": "content.json",
+ "out_pdf": "out/sample.pdf"
+}
