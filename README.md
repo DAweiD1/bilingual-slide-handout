@@ -26,6 +26,17 @@ and ask the agent to turn an English slide deck into a bilingual, page-by-page h
 - 目录联动 + 已读进度、全文搜索并高亮、术语速查抽屉、原文灯箱放大、`←/→` 翻页、深浅色、字号缩放
 - 打印样式兜底（A4 横向双栏），正式打印仍用 PDF 版
 
+## 产物路由（先选流程）
+
+| 你要的是 | 产物 | 走哪条 |
+|---|---|---|
+| 打印 / PDF / A4 / 交作业 | `out/*.pdf` | **流程 A**：`build_handout.py` |
+| 网页 / HTML / 双击打开 / 手机看 / 要搜索交互 | `out/*.html` | **流程 B**：`build_web.py` |
+| 两份都要 | PDF + HTML | **流程 C**：先 A 后 B（内容只写一份） |
+
+两条流程共用 `content.json`。差异只有三处：取色（A 必需，B 可跳过）、术语表（B 可选，A 不需要）、
+以及 course.json 里的输出字段（`out_pdf` / `out_html`）。
+
 ## 安装
 
 ```bash
@@ -43,28 +54,46 @@ python3 -m playwright install chromium   # 或用本机 Chrome
 
 ```bash
 SKILL=~/.claude/skills/bilingual-slide-handout
+```
 
+### 公共步骤（A、B、C 都要）
+
+```bash
 # 1. 拆页（--detect 先看图表页，--crop 指定裁白页）
 python3 $SKILL/scripts/render_slides.py 课件.pdf --out . --detect
 python3 $SKILL/scripts/render_slides.py 课件.pdf --out . --crop 5,6,9,12
 
-# 2. 从原 PDF 提取每页每级文字颜色，写回内容文件
+# 2. 写 course.json / content.json（字段见 references/content-schema.md）
+```
+
+### 流程 A：PDF
+
+```bash
+# A1. 从原 PDF 提取每页每级文字颜色，写回内容文件
 python3 $SKILL/scripts/extract_colors.py 课件.pdf --patch content.json
 
-# 3. 写好 course.json / content.json（字段见 references/content-schema.md）
-
-# 4. 构建 PDF + 自动体检
+# A2. 构建 + 自动体检（退出码 1 = 不合格）
 python3 $SKILL/scripts/build_handout.py --config course.json
+```
 
-# 5.（可选）构建交互 HTML + 浏览器自检
+### 流程 B：HTML
+
+```bash
+# B1.（可选）取色；只出 HTML 可跳过
+# B2. course.json 补 out_html（+ 可选 glossary）
+# B3.（可选）写 glossary.json
+
+# B4. 构建单文件 HTML
 python3 $SKILL/scripts/build_web.py --config course.json
+
+# B5. 浏览器自检（退出码 1 = 有失败项）
 python3 $SKILL/scripts/qa_web.py --html out/讲义.html --out qa-web
 ```
 
-PDF 构建生成 `out/*.pdf`、`qa/page-XX.png`（逐页位图）和 `qa/report.json`；
+**流程 A** 生成 `out/*.pdf`、`qa/page-XX.png`（逐页位图）和 `qa/report.json`；
 体检不通过时退出码为 1，并列出页数/尺寸/页码/溢出等问题。
-HTML 构建生成 `out_html` 指定的单文件 `.html` 与 `work/web-build.json`；
-`qa_web.py` 会截图并断言目录/搜索/模式/术语/灯箱/移动端/打印样式，退出码 1 = 有失败项。
+**流程 B** 生成 `out_html` 指定的单文件 `.html` 与 `work/web-build.json`；
+`qa_web.py` 截图并断言目录/搜索/模式/术语/灯箱/移动端/打印样式，退出码 1 = 有失败项。
 
 ## 目录
 

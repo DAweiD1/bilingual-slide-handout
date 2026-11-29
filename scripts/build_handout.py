@@ -475,6 +475,10 @@ def main():
         if n_src != len(pages):
             sys.exit(f"内容 {len(pages)} 页 ≠ 原课件 {n_src} 页：必须一页对一页")
 
+    if not cfg.get("out_pdf"):
+        sys.exit("course.json 缺少 out_pdf：PDF 流程（A）需要它。"
+                 "如果这次只要 HTML，请改用 build_web.py（HTML 流程 B）；"
+                 "两种都要见 SKILL.md 的流程 C。")
     slides_dir = rel(cfg["slides_dir"], base)
     work = rel(cfg.get("work_dir", "."), base)
     work.mkdir(parents=True, exist_ok=True)

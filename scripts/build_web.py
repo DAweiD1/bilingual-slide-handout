@@ -684,7 +684,9 @@ def main():
         print(f"build_web v{VERSION} · {cfg.get('course', '')} {cfg.get('chapter', '')}")
     out = args.out or cfg.get("out_html")
     if not out:
-        print("[FAIL] course.json 缺少 out_html，且未给 --out", file=sys.stderr)
+        print("[FAIL] course.json 缺少 out_html，且未给 --out：HTML 流程（B）需要它。"
+              "如果这次只要 PDF，请改用 build_handout.py（PDF 流程 A）；"
+              "两种都要见 SKILL.md 的流程 C。", file=sys.stderr)
         return 1
     out = out if pathlib.Path(out).is_absolute() else (base / out)
     report = b.build(out)

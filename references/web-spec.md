@@ -10,6 +10,10 @@
 HTML 版不重新组织内容：**第 n 页 = 原课件第 n 页**、左原文右译文/讲解的对应关系不变；
 变的只是「读法」——目录、搜索、术语、三种阅读模式、原文放大、阅读进度。
 
+> 这是 **流程 B（HTML）** 的规格。只做 HTML 时可跳过 `extract_colors.py`：
+> `content.json` 里的 `colors` 只影响 PDF 译文颜色，HTML 版不使用。
+> 反过来，PDF 流程（A）不需要 `glossary.json`。
+
 ## 1. 用法
 
 ```bash
