@@ -66,7 +66,10 @@ metadata:
 4. **右栏两个小节，标题固定**：`翻译`、`讲解`（不要写成「中文对照」「中文讲解」，也不要加英文副标题）。
 5. **翻译颜色逐层照抄原文**：原文什么颜色，译文就什么颜色。深色（近黑/深板岩）统一纯黑 `#000`；原文用青/靛的层级照抄色值（见取色步骤）。讲解部分是我们自己的文字，一律黑色。
 6. **表格按原文体量做**：有原文参照时按原文的相对大小；表格宽度由内容决定（`width:auto`、居中），**不铺满整行**；白底 + 细横线，不用彩色格子。原文表头是黑底白字的，翻译也做黑底白字。
-7. **公式图用「公式表」还原**：原文是带框线、带标注（花括号）的算式排版时，不要压成几行公式 + 备注，要用 `eqtab` 块复刻行列与标注。
+7. **公式用 TeX 真排版，不要写成纯文本**：行内 `$...$`，独立成行用 `math` 块；带标注用
+   `\underbrace{...}_{\text{支付市场}}`。缩写正体（`\mathrm{LIBOR}`）、百分号转义（`\%`）；
+   KaTeX 在内嵌资源里渲染（离线，PDF/HTML 都支持）。
+   `eqtab` 只在原文确实是二维表格时使用——不要把算式降级成「几行文字 + 表格」的代码感排版。
 8. **讲解先解剖、后延伸**：先把本页的概念/公式逐项讲透（是什么、钱怎么流、符号各代表什么），再谈后续章节、现实案例等延伸；有空间才写延伸。
 9. **不设「考点提示」块**：不要单独的粉色/彩色提示框，考点内容以普通知识点的形式写进讲解。
 10. **数字必须核对**：原文表格逐项比对；图表读数用像素/坐标校准，不凭目测。
@@ -94,6 +97,9 @@ soffice --headless --convert-to pdf --outdir ./ 原文件.pptx
 ```
 
 在工作区建构建目录（例如 `<课程>/.build_ch03/`），`course.json`、`content.json` 放进去。
+
+公式用 TeX 写（`$...$` / `math` 块），KaTeX 资源已随 skill 附带（`scripts/web/vendor/katex/`），
+构建时自动内联进 PDF/HTML，**无需联网、无需 Node**；写法见 `references/writing-guide.md` 的「TeX 书写约定」。
 
 ### 1. 拆页 + 找图表页
 
@@ -143,7 +149,8 @@ python3 $SKILL/scripts/build_handout.py --config .build_ch03/course.json
 
 ### A4. 人工复核
 
-按 `references/qa-checklist.md` 的 B 节，逐页看 `qa/page-XX.png`，抽查颜色、表格、公式表、页码。
+按 `references/qa-checklist.md` 的 B 节，逐页看 `qa/page-XX.png`，抽查颜色、表格、公式、页码。
+公式重点看：是否渲染成数学排版（不是 TeX 源码）、上下标与分式正确、独立公式不出栏。
 
 ### A5. 交付
 
@@ -200,7 +207,8 @@ python3 $SKILL/scripts/qa_web.py --html out/xxx.html --out qa-web \
 ```
 
 检查：页数/破图/目录/分节、sticky 原文、表格横滚提示、搜索并高亮、三种模式、字号、深浅色、
-术语抽屉、灯箱、移动端 390px、打印样式。**退出码 1 = 有失败项**，截图在 `qa-web/`。
+术语抽屉、灯箱、移动端 390px、打印样式、公式渲染。**退出码 1 = 有失败项**，截图在 `qa-web/`；
+构建日志会打印「公式 N 条」。
 
 ### B6. 人工复核
 
@@ -236,16 +244,20 @@ python3 $SKILL/scripts/qa_web.py --html out/xxx.html --out qa-web \
 | 改了 CSS/JS 但 HTML 没变 | 只改了 `scripts/web/` 源文件 | 重新跑 `build_web.py`（样式与脚本是内联进产物的） |
 | HTML 打不开 / 图片空白 | 引用了外链图片或被预览工具拦截 | 产物是单文件自包含；直接在本机浏览器双击打开 |
 | HTML 体积偏大 | 课件截图多/分辨率高 | 正常，WebP 无损已压到 PNG 的 1/3；不要改外链（会破坏单文件） |
+| 公式显示成 `$P=\sum...$` 源码 | 没被 KaTeX 处理：缺 `$` 包裹、`%` 未转义或括号不配对 | 看构建日志的公式数/浏览器 console；按 writing-guide 的 TeX 约定改 |
+| 手机/窄栏出现横向滚动条 | 行内公式过长 | 改用 `math` 块独立成行，或把大分式换成 `\frac`、缩短公式 |
+| PDF 里公式字体缺字/变形 | KaTeX 字体未嵌入（改过模板） | 确认样式里含 `katex_css()`（字体 base64），打印前等 `document.fonts.ready` |
 
 ## 八、参考文件
 
 - `references/layout-spec.md` — PDF 版式规格：页面/两栏/字号/颜色/页眉页脚/表格/公式表/导读句
-- `references/content-schema.md` — `course.json` 与 `content.json` 字段、块类型（两种产物共用）
+- `references/content-schema.md` — `course.json` 与 `content.json` 字段、块类型、公式写法（两种产物共用）
 - `references/writing-guide.md` — 翻译忠实度、颜色规则、表格与公式表、讲解写法、数字核对
 - `references/qa-checklist.md` — 分流程验收清单（A/B/C）+ 故障排查
 - `references/web-spec.md` — HTML 版规格：结构、交互、扩展字段、glossary.json、定制点
 - `examples/` — 可直接改用的 course/content/glossary 样例（第 1 章 6 页）
 - `scripts/render_slides.py`、`scripts/extract_colors.py` — 拆页与取色
+- `scripts/mathkit.py` + `scripts/web/vendor/katex/` — 公式渲染（TeX → KaTeX，内嵌离线）
 - `scripts/build_handout.py` — 流程 A 构建 + 体检
 - `scripts/build_web.py`、`scripts/qa_web.py` — 流程 B 构建与浏览器自检
 

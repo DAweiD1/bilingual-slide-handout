@@ -25,7 +25,9 @@ import pathlib
 import re
 import sys
 
-VERSION = "1.0"
+import mathkit
+
+VERSION = "1.1"
 HERE = pathlib.Path(__file__).resolve().parent
 ASSETS = HERE / "web"
 
@@ -193,13 +195,24 @@ class Builder:
             return self._term_button(g, html.escape(raw, quote=False))
         return html.escape(raw, quote=False)
 
-    def rich(self, text, terms=True):
-        raw = text or ""
+    def _rich_text(self, text, terms=True):
+        text = mathkit.unescape_dollars(text)
         if terms and self.page_state is not None:
-            raw = self._link_plain(raw)
-        s = self.termify(esc_md(raw))
+            text = self._link_plain(text)
+        s = self.termify(esc_md(text))
         s = re.sub(r"\*(?!\s)([^*]+?)\*", r"<em>\1</em>", s)
         return self._tokens_to_buttons(s)
+
+    def rich(self, text, terms=True):
+        """文本片段逐段处理；$...$ 交给 KaTeX，其余走粗体/术语/斜体管线。"""
+        raw = text or ""
+        if not mathkit.has_math(raw):
+            return self._rich_text(raw, terms)
+        out = []
+        for kind, payload in mathkit.split_inline(raw):
+            out.append(mathkit.inline_tag(payload) if kind == "math"
+                       else self._rich_text(payload, terms))
+        return "".join(out)
 
     def render_table(self, blk):
         cols = blk.get("cols") or []
@@ -286,6 +299,8 @@ class Builder:
                 out.append(self.render_table(b))
             elif k == "eqtab":
                 out.append(self.render_eqtab(b))
+            elif k == "math":
+                out.append(mathkit.display_tag(b.get("t", "")))
             else:
                 out.append(f'<p class="tr-p">{self.rich(b.get("t", ""))}</p>')
         flush()
@@ -547,6 +562,7 @@ class Builder:
         text = "。".join(c for c in chunks if c)
         text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
         text = re.sub(r"\*(?!\s)([^*]+?)\*", r"\1", text)
+        text = mathkit.plain(text)
         return re.sub(r"\s+", " ", text)
 
     def doc_data(self):
@@ -639,15 +655,21 @@ class Builder:
         }
         for k, v in repl.items():
             shell = shell.replace(k, v)
-        shell = shell.replace("{{CSS}}", css).replace("{{JS}}", js)
+        shell = shell.replace("{{CSS}}", css)
+        shell = shell.replace("{{KATEX_CSS}}", mathkit.head_snippets())
+        shell = shell.replace("{{KATEX_JS}}", mathkit.body_snippets())
+        shell = shell.replace("{{JS}}", js)
 
         out = pathlib.Path(out_path)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(shell, encoding="utf-8")
 
+        n_inline, n_display = mathkit.stats(self.pages)
         report = {
             "version": VERSION,
             "pages": len(self.pages),
+            "math_inline": n_inline,
+            "math_display": n_display,
             "glossary": len(self.glossary),
             "term_links": self.term_links,
             "unused_terms": unused,
@@ -662,7 +684,7 @@ class Builder:
 
         print(f"[ok] {out}  ({report['size_mb']} MB)")
         print(f"     页数 {len(self.pages)} · 术语 {len(self.glossary)} 条 · "
-              f"正文术语链接 {self.term_links} 处")
+              f"正文术语链接 {self.term_links} 处 · 公式 {n_inline + n_display} 条")
         for w in self.warnings:
             print(f"[warn] {w}")
         return report

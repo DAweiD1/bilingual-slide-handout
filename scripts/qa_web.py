@@ -116,6 +116,9 @@ def main():
             secLabels: document.querySelectorAll('.sec-lbl').length,
             tables: document.querySelectorAll('.tbl-box').length,
             title: document.title,
+            math: document.querySelectorAll('.math').length,
+            mathRendered: document.querySelectorAll('.math[data-rendered="1"]').length,
+            mathErrors: document.querySelectorAll('.math[data-rendered="error"]').length,
             hOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
             topbarH: tb ? Math.round(tb.getBoundingClientRect().height) : 0,
             topbarVar: getComputedStyle(document.documentElement).getPropertyValue('--topbar').trim(),
@@ -144,6 +147,9 @@ def main():
             tv = -1
         qa.check("topbar_synced", abs(tv - info["topbarH"]) < 2, f'{info["topbarVar"]} vs {info["topbarH"]}')
         qa.check("terms_linked", info["terms"] > 0, "正文没有术语链接（有 glossary 时应 > 0）")
+        if info["math"]:
+            qa.check("math_rendered", info["mathRendered"] == info["math"] and info["mathErrors"] == 0,
+                     f'{info["mathRendered"]}/{info["math"]} 已渲染，{info["mathErrors"]} 条失败')
 
         # ---- 对照模式 / sticky / 表格滚动
         qa.jump(3 if info["pages"] >= 3 else 1)
@@ -277,7 +283,10 @@ def main():
             mp.goto(url, wait_until="load")
             mp.wait_for_timeout(800)
             report["mobile"] = mp.evaluate("""() => ({
-              hOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+              math: document.querySelectorAll('.math').length,
+            mathRendered: document.querySelectorAll('.math[data-rendered="1"]').length,
+            mathErrors: document.querySelectorAll('.math[data-rendered="error"]').length,
+            hOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
               topbarH: Math.round(document.querySelector('.topbar').getBoundingClientRect().height),
               topbarVar: getComputedStyle(document.documentElement).getPropertyValue('--topbar').trim(),
               sidebarX: Math.round(document.querySelector('.sidebar').getBoundingClientRect().left),

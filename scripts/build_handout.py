@@ -24,6 +24,8 @@ import pathlib
 import re
 import sys
 
+import mathkit  # noqa: E402  （$...$ / math 块 → KaTeX）
+
 PX2MM = 25.4 / 96
 
 # ------------------------------------------------------------------ 版式（CSS）
@@ -169,11 +171,22 @@ TIMES_TOKEN = '"Times New Roman",Georgia,serif'
 
 
 # ------------------------------------------------------------------ 工具
-def esc(t):
-    """HTML 转义，并支持 **粗体** / *斜体* 内联标记。"""
+def _esc_text(t):
+    t = mathkit.unescape_dollars(t)
     t = html.escape(t or "", quote=False)
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
     return re.sub(r"\*(?!\s)([^*]+?)\*", r"<em>\1</em>", t)
+
+
+def esc(t):
+    """HTML 转义 + **粗体** / *斜体*；$...$ 交给 KaTeX 渲染。"""
+    t = t or ""
+    if not mathkit.has_math(t):
+        return _esc_text(t)
+    out = []
+    for kind, payload in mathkit.split_inline(t):
+        out.append(mathkit.inline_tag(payload) if kind == "math" else _esc_text(payload))
+    return "".join(out)
 
 
 def load_json(path):
@@ -203,12 +216,14 @@ def make_css(cfg):
     css = css.replace("column-gap:7mm;", f'column-gap:{cfg["columns"]["gap_mm"]}mm;')
     css = css.replace(PINGFANG_TOKEN, cfg["fonts"]["cjk"])
     css = css.replace(TIMES_TOKEN, cfg["fonts"]["latin"])
-    return css
+    return css + mathkit.katex_css() + mathkit.MATH_CSS
 
 
 # ------------------------------------------------------------------ 内容渲染
 def render_block(b, colors):
     k = b["k"]
+    if k == "math":
+        return mathkit.display_tag(b["t"])
     if k == "tt":
         cols, rows = b["cols"], b["rows"]
         head = "".join(f'<th class="{"num" if i else ""}">{esc(c)}</th>'
@@ -332,7 +347,8 @@ def build_html(cfg, pages, slides_dir):
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <title>{esc(title)}</title><style>{css}</style></head>
-<body>{body}</body></html>"""
+<body>{body}
+{mathkit.body_snippets()}</body></html>"""
 
 
 # ------------------------------------------------------------------ PDF
@@ -353,7 +369,15 @@ def print_pdf(html_path, out_pdf):
         browser = launch_browser(pw)
         page = browser.new_page(viewport={"width": 1400, "height": 990})
         page.goto(pathlib.Path(html_path).as_uri(), wait_until="load")
-        page.wait_for_timeout(1200)
+        page.wait_for_timeout(400)
+        try:
+            page.wait_for_function("document.fonts.status === 'loaded'", timeout=15000)
+            page.wait_for_function(
+                "document.querySelectorAll('.math[data-rendered]').length === "
+                "document.querySelectorAll('.math').length", timeout=15000)
+        except Exception:
+            pass
+        page.wait_for_timeout(600)
         report = page.evaluate(
             """() => {
               const MM = 25.4 / 96;
@@ -367,7 +391,12 @@ def print_pdf(html_path, out_pdf):
                   const c = el.lastElementChild.getBoundingClientRect();
                   return Math.round((c.bottom - r.bottom) * MM * 10) / 10;
                 };
-                out.push({id: p.id,
+                let math_over = 0;
+                p.querySelectorAll('.math-block').forEach(mb => {
+                  math_over = Math.max(math_over,
+                    Math.round((mb.scrollWidth - mb.clientWidth) * MM * 10) / 10);
+                });
+                out.push({id: p.id, math_over_mm: math_over,
                           overflow_mm: Math.round((p.scrollHeight - p.clientHeight) * MM * 10) / 10,
                           right_spill_mm: spill('.col-right'),
                           left_spill_mm: spill('.col-left'),

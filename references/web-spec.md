@@ -68,6 +68,15 @@ python3 scripts/qa_web.py --html out/ch03.html --out qa-web \
 | 分享定位 | URL `#p7` 直达第 7 页；浏览器前进/后退可用 |
 | 打印兜底 | `Cmd+P` 输出 A4 横向双栏；正式打印仍建议用 PDF 版 |
 
+## 3b. 数学公式
+
+- 内容里的 `$...$` 与 `math` 块由 **KaTeX** 渲染；构建时把 `katex.min.js`、`katex.min.css`
+  以及 **woff2 字体（base64 内嵌）** 一起打进单文件，离线可用、无需联网。
+- 无 JS 时显示 TeX 源码（`.math-src`），JS 加载后替换为真排版；打印/导出 PDF 前已渲染。
+- `work/web-build.json` 记录 `math_inline` / `math_display`；`qa_web.py` 断言
+  「所有 `.math` 都已渲染、无渲染失败」。
+- 行内公式约正文的 0.93–0.95 倍；独立公式 0.88 倍并居中，超宽时容器横滚（不撑破版面）。
+
 ## 4. course.json 新增字段
 
 ```json
